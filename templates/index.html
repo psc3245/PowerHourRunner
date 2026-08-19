@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power Hour</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #14121a;
+      color: #f2f0f6;
+      margin: 0;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: center;
+    }
+    main { width: 100%; max-width: 480px; }
+    h1 {
+      font-size: 1.75rem;
+      margin: 0 0 0.25rem;
+      background: linear-gradient(90deg, #ff5f6d, #ffc371);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    p.subtitle { color: #a9a3ba; margin-top: 0; }
+    .card {
+      background: #1f1c28;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      border: 1px solid #2c2836;
+    }
+    #now-playing .label { color: #a9a3ba; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    #now-playing .video { font-size: 1.1rem; margin-top: 0.25rem; word-break: break-word; }
+    #now-playing .timer { font-size: 2.25rem; font-weight: 700; margin-top: 0.5rem; }
+    label { display: block; font-size: 0.9rem; margin: 0.75rem 0 0.3rem; color: #cfc9dd; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #3a3548;
+      background: #14121a;
+      color: #f2f0f6;
+      font-size: 1rem;
+    }
+    button {
+      margin-top: 1rem;
+      width: 100%;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #ff5f6d, #ffc371);
+      color: #14121a;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: default; }
+    #status { margin-top: 0.75rem; font-size: 0.9rem; min-height: 1.2em; }
+    #status.error { color: #ff8080; }
+    #status.success { color: #7fe0a3; }
+    #queue-list { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+    #queue-list li {
+      padding: 0.4rem 0;
+      border-bottom: 1px solid #2c2836;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+    }
+    #queue-list li:last-child { border-bottom: none; }
+    #queue-list .req { color: #a9a3ba; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Power Hour</h1>
+    <p class="subtitle">Drop a YouTube link. One song, one minute, one drink.</p>
+
+    <div class="card" id="now-playing">
+      <div class="label">Now Playing</div>
+      <div class="video" id="np-video">Waiting to start&hellip;</div>
+      <div class="timer" id="np-timer">--</div>
+    </div>
+
+    <div class="card">
+      <form id="song-form">
+        <label for="url">YouTube link</label>
+        <input id="url" name="url" type="text" placeholder="https://youtu.be/..." required>
+
+        <label for="timestamp">Start at (optional, mm:ss)</label>
+        <input id="timestamp" name="timestamp" type="text" placeholder="1:15">
+
+        <label for="name">Your name (optional)</label>
+        <input id="name" name="name" type="text" placeholder="Who's requesting?" maxlength="40">
+
+        <button type="submit" id="submit-btn">Add to Queue</button>
+      </form>
+      <div id="status"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Up Next (<span id="queue-count">0</span>)</div>
+      <ul id="queue-list"></ul>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('song-form');
+    const status = document.getElementById('status');
+    const submitBtn = document.getElementById('submit-btn');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submitBtn.disabled = true;
+      status.textContent = '';
+      status.className = '';
+
+      const body = {
+        url: document.getElementById('url').value,
+        timestamp: document.getElementById('timestamp').value,
+        name: document.getElementById('name').value,
+      };
+
+      try {
+        const res = await fetch('/api/songs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Something went wrong');
+
+        status.textContent = `Added! You're #${data.position} in line.`;
+        status.className = 'success';
+        form.reset();
+        refreshQueue();
+      } catch (err) {
+        status.textContent = err.message;
+        status.className = 'error';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    function thumbFor(videoId) {
+      return videoId ? `https://img.youtube.com/vi/${videoId}/default.jpg` : null;
+    }
+
+    async function refreshNowPlaying() {
+      try {
+        const res = await fetch('/api/now-playing');
+        const data = await res.json();
+        const videoEl = document.getElementById('np-video');
+        const timerEl = document.getElementById('np-timer');
+
+        if (data.finished) {
+          videoEl.textContent = "That's a wrap!";
+          timerEl.textContent = '🎉';
+        } else if (data.video_id) {
+          videoEl.textContent = data.requested_by ? `Requested by ${data.requested_by}` : `Round ${data.round_number} of ${data.total_rounds}`;
+          timerEl.textContent = data.seconds_remaining != null ? `${data.seconds_remaining}s` : '--';
+        } else {
+          videoEl.textContent = 'Waiting to start…';
+          timerEl.textContent = '--';
+        }
+      } catch (err) { /* server not up yet */ }
+    }
+
+    async function refreshQueue() {
+      try {
+        const res = await fetch('/api/queue');
+        const data = await res.json();
+        document.getElementById('queue-count').textContent = data.count;
+        const list = document.getElementById('queue-list');
+        list.innerHTML = '';
+        data.songs.forEach((song, idx) => {
+          const li = document.createElement('li');
+          const label = document.createElement('span');
+          label.textContent = `${idx + 1}. ${song.video_id}`;
+          const req = document.createElement('span');
+          req.className = 'req';
+          req.textContent = song.requested_by || '';
+          li.append(label, req);
+          list.appendChild(li);
+        });
+      } catch (err) { /* server not up yet */ }
+    }
+
+    refreshNowPlaying();
+    refreshQueue();
+    setInterval(refreshNowPlaying, 1000);
+    setInterval(refreshQueue, 4000);
+  </script>
+</body>
+</html>

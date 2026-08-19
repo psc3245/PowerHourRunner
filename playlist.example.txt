@@ -1,0 +1,6 @@
+# Starter playlist for Power Hour Runner.
+# One YouTube link per line. Add ", mm:ss" to start partway through the song.
+# Lines starting with # are ignored.
+
+https://www.youtube.com/watch?v=dQw4w9WgXcQ
+https://youtu.be/dQw4w9WgXcQ, 0:43
