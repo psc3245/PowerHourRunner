@@ -23,6 +23,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--playlist", help="Path to a starter playlist text file")
     parser.add_argument("--fullscreen", action="store_true", help="Play videos fullscreen")
     parser.add_argument(
+        "--screen",
+        type=int,
+        help="Monitor number to play videos on, for multi-monitor setups (0 is usually main)",
+    )
+    parser.add_argument(
         "--skip-menu",
         action="store_true",
         help="Skip the interactive menu and use flags/defaults directly",
@@ -40,6 +45,7 @@ def main() -> None:
             fullscreen=args.fullscreen,
             playlist_path=args.playlist,
             host=args.host,
+            screen=args.screen,
         )
     else:
         settings = run_menu()
@@ -51,6 +57,8 @@ def main() -> None:
             settings.playlist_path = args.playlist
         if args.fullscreen:
             settings.fullscreen = True
+        if args.screen is not None:
+            settings.screen = args.screen
 
     run(settings)
 

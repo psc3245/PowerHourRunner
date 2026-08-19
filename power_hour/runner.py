@@ -66,7 +66,7 @@ def run(settings: Settings) -> None:
     print(f"Starting Power Hour: {settings.rounds} rounds, {ROUND_SECONDS}s each.\n")
 
     stop_event = threading.Event()
-    player = Player(fullscreen=settings.fullscreen)
+    player = Player(fullscreen=settings.fullscreen, screen=settings.screen)
 
     try:
         for round_number in range(1, settings.rounds + 1):

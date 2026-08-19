@@ -37,6 +37,12 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Note: don't `pip install yt-dlp` into this project's virtualenv. mpv calls
+the `yt-dlp` command directly (it's not a Python import), so it needs the
+Homebrew-installed copy on your `PATH`. A venv-installed copy would take
+priority over it and can fail with SSL certificate errors, since
+python.org's Python doesn't ship its own CA bundle.
+
 ## Usage
 
 Run with no arguments for the interactive setup menu:
@@ -70,6 +76,22 @@ A playlist is a plain text file, one YouTube link per line. Add a
 https://www.youtube.com/watch?v=dQw4w9WgXcQ
 https://youtu.be/dQw4w9WgXcQ, 0:43
 ```
+
+## Troubleshooting: video isn't appearing
+
+- **Nothing visible on a multi-monitor setup**: mpv is likely opening on a
+  display you're not looking at, or behind another window. The setup menu
+  (and `--screen N`) let you pin videos to a specific monitor -- try `0`
+  first, and check other displays/spaces if it's still not obvious.
+- **No errors shown but nothing plays**: check `logs/mpv-last.log` in the
+  project directory after a round -- it has mpv's full output for the most
+  recent video, including any yt-dlp/network errors.
+- If mpv exits early (age-restricted video, region lock, etc.), the
+  terminal prints `mpv exited early (code ...)` pointing at that log file.
+- **Log shows `SSL: CERTIFICATE_VERIFY_FAILED`**: `yt-dlp` on `PATH` is
+  resolving to a pip-installed copy instead of the Homebrew one -- see the
+  note in Requirements above. Run `which yt-dlp` and confirm it points at
+  `/opt/homebrew/bin/yt-dlp` (or `/usr/local/bin/yt-dlp` on Intel Macs).
 
 ## Development
 

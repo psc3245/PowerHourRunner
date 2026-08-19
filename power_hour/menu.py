@@ -15,6 +15,7 @@ class Settings:
     fullscreen: bool = False
     playlist_path: str | None = None
     host: str = "0.0.0.0"
+    screen: int | None = None
 
 
 def _prompt_int(message: str, default: int) -> int:
@@ -43,6 +44,17 @@ def _prompt_str(message: str, default: str | None = None) -> str | None:
     return raw or default
 
 
+def _prompt_optional_int(message: str) -> int | None:
+    raw = input(f"{message} [blank = default]: ").strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        print("  Not a number, using default.")
+        return None
+
+
 def run_menu() -> Settings:
     print("=" * 48)
     print("  POWER HOUR SETUP")
@@ -53,6 +65,11 @@ def run_menu() -> Settings:
     port = _prompt_int("Port for the request website?", DEFAULT_PORT)
     fullscreen = _prompt_bool("Play videos fullscreen?", False)
     playlist_path = _prompt_str("Path to a starter playlist file (blank to skip)", None)
+    screen = _prompt_optional_int(
+        "If you have multiple monitors, which screen number should videos play on? "
+        "(0 is usually your main display -- try 0 first and adjust if the window "
+        "doesn't show up where expected)"
+    )
 
     print()
     return Settings(
@@ -60,4 +77,5 @@ def run_menu() -> Settings:
         port=port,
         fullscreen=fullscreen,
         playlist_path=playlist_path,
+        screen=screen,
     )
